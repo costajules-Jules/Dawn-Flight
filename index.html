@@ -43,6 +43,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border
 #card{position:fixed;inset:0;display:grid;align-content:safe center;justify-items:center;gap:20px;padding:calc(64px + var(--t)) calc(18px + var(--r)) calc(18px + var(--b)) calc(18px + var(--l));background:#1d241855;z-index:4;text-align:center;overflow-y:auto;touch-action:pan-y}
 #card h1{margin:0;font-weight:700;font-size:clamp(40px,12vw,68px);line-height:.95;text-shadow:0 3px 20px #0008;text-wrap:balance}
 #card p{margin:10px auto 18px;max-width:26em;text-shadow:0 1px 8px #000c;text-wrap:balance}
+#lev{border:0;margin:0 auto;padding:0;display:flex;width:min(330px,86vw);background:#1d2418cc;border-radius:4px;overflow:hidden}
+#lev legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#lev label{flex:1;position:relative}#lev input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+#lev span{display:grid;place-items:center;min-height:48px;font-weight:700;font-size:18px}
+#lev :checked+span{background:#fff8ea;color:var(--dark)}#lev :focus-visible+span{outline:3px solid var(--brass);outline-offset:-3px}
+#card #lt{margin:8px auto 12px;font-size:15px;min-height:2.8em}
 #go{background:var(--brass);color:var(--dark);font-weight:700;font-size:23px;padding:0 36px;min-height:66px}
 #go:active{background:#ffd071}
 #card small{display:block;margin-top:14px;font-size:15px;text-shadow:0 1px 6px #000c;max-width:27em}
@@ -54,7 +60,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border
 #sett{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(330px,86vw);margin-top:6px}
 #sett button{background:#1d2418cc;font-size:15px;padding:0 8px}
 #sett button[aria-pressed=false]{color:#fff8ea99}
-@media(orientation:landscape) and (max-height:560px){#card{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:24px;padding-top:calc(58px + var(--t))}#card h1{font-size:clamp(34px,6.4vw,56px)}#card p{margin:8px auto 12px;font-size:16px}#go{min-height:58px}#card small{margin-top:10px;font-size:14px}#opts label{min-height:42px}#note{top:20%}}
+@media(orientation:landscape) and (max-height:560px){#card{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:24px;padding-top:calc(10px + var(--t));padding-bottom:calc(10px + var(--b))}#set{padding-top:50px}#card #lt{margin:6px auto 8px;min-height:0}#lev span{min-height:44px}#card h1{font-size:clamp(32px,5.2vw,50px)}#card p{margin:8px auto 12px;font-size:16px}#go{min-height:58px}#card small{margin-top:10px;font-size:14px}#opts label{min-height:42px}#note{top:20%}}
 @media(prefers-reduced-motion:reduce){.pop{animation-timing-function:step-end}}
 </style>
 </head>
@@ -75,9 +81,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border
 <div id="poke"></div>
 <div id="card"><div>
  <h1 id="ttl">Dawn Flight</h1>
- <p id="txt">Ducks burst from the reeds. Poke them on the screen to shoot, and bring enough down before they get away.</p>
+ <p id="txt">Ducks burst from the reeds. Poke them to shoot before they get away.</p>
+ <fieldset id="lev"><legend>Difficulty</legend><label><input type="radio" name="lev"><span>Easy</span></label><label><input type="radio" name="lev" checked><span>Medium</span></label><label><input type="radio" name="lev"><span>Hard</span></label></fieldset>
+ <p id="lt"></p>
  <button id="go">Start shooting</button>
- <small id="tip">Teal are small and fast, and score double.</small>
+ <small id="tip">Every round is harder. Teal are small and fast, and score double.</small>
 </div><div id="set">
  <fieldset id="opts"><legend>Remarks</legend>
   <label><input type="checkbox" id="o-miss" checked><span>On misses<i id="n-miss">built-in voice</i></span></label>
@@ -269,13 +277,19 @@ const pose=(g,side,root,bend,fold,tw)=>{const a=g.attributes.position.array;let 
 const mkDuck=n=>{const m=mats(n),g=new T.Group(),add=(q,t)=>{const o=new T.Mesh(q,t);o.frustumCulled=false;g.add(o);return o};
  add(bodyGeo,m.body);add(billGeo,m.bill);add(tailGeo,m.tail);for(const s of[-1,1]){add(eyeGeo,m.eye).position.set(s*.0345,.045,.268);add(footGeo,m.foot).position.x=s*.022}
  const w=[1,-1].map(s=>{const q=mkWing(s);add(q,m.top);add(q,m.bot);return q});g.userData.w=w;return g};
-const V=(x,y,z)=>new T.Vector3(x,y,z),SCALE=4.1,ducks=[];
+const V=(x,y,z)=>new T.Vector3(x,y,z),ducks=[];
 let W=1,H=1;
 let tan=Math.tan(25*Math.PI/180);
 const point=(nx,ny,d)=>{const v=V(nx*tan*cam.aspect*d,ny*tan*d,-d);v.applyEuler(new T.Euler(PITCH,0,0));return v.add(cam.position)};
-const way=d=>{const k=cam.aspect<1?.7:.82;let q,i=0;do{q=point(rr(-k,k),rr(-.12,.78),cl(d.depth+rr(-5,5),14,28))}while(i++<6&&q.distanceTo(d.o.position)<7);d.way=q;d.next=rr(.7,1.5)};
-const spawn=(n,round,ambient)=>{const k=KIND[n],o=mkDuck(n),spots=cam.aspect<1?[[-2,-35]]:[[-11,-25],[10.5,-28],[-1,-36.5]],s=spots[R()*spots.length|0];o.scale.setScalar(SCALE*k.size);
- const d={o,n,k,state:'fly',depth:ambient?rr(17,28):rr(15,25),ph:R()*6,t:0,life:ambient?99:Math.max(4.2,8-round*.42),sp:(cam.aspect<1?.72:.92)*(9.2+Math.min(round,12)*.75)*k.sp*rr(.93,1.07),bank:0,amb:ambient};
+// [round 1, about round 8, then creeping further]: speed, size, finger allowance (px), seconds before it leaves, extra distance, time between turns, share of teal, chance to dodge a shot
+const LEVELS=[
+ {n:'Easy',  mul:1,  sp:[.95,1.45],sz:[4.1,3.2],fat:[18,11],life:[7.5,4.5],dep:[0,5], turn:[1.1,.8], teal:[.12,.30],jink:[0,.4],spare:[2,1],need:[5,5,6,6,7,7,8],   tip:'Big, unhurried ducks and shells to spare.'},
+ {n:'Medium',mul:1.5,sp:[1.25,1.95],sz:[3.6,2.6],fat:[12,6],life:[6,3.2],  dep:[2,8], turn:[.9,.55],teal:[.18,.45],jink:[.5,1],spare:[1,1],need:[6,6,7,7,8,8,9],   tip:'Faster ducks that dodge, fewer shells. Scores x 1.5.'},
+ {n:'Hard',  mul:2,  sp:[1.6,2.5], sz:[3.1,2.1],fat:[8,3],  life:[4.8,2.5],dep:[4,10],turn:[.7,.4], teal:[.30,.60],jink:[1,1], spare:[1,0],need:[6,7,7,8,8,9,9],   tip:'Small, quick and jumpy, with hardly a shell to waste. Scores x 2.'}];
+let LV=LEVELS[1];const lvl=k=>mix(LV[k][0],LV[k][1],G.round<8?(G.round-1)/6.5:Math.min(1.4,1.08+(G.round-8)/14));
+const way=d=>{const k=cam.aspect<1?.7:.82;let q,i=0;do{q=point(rr(-k,k),rr(-.12,.78),cl(d.depth+rr(-5,5),14,36))}while(i++<6&&q.distanceTo(d.o.position)<7);d.way=q;d.next=rr(.7,1.5)*d.turn};
+const spawn=(n,round,ambient)=>{const k=KIND[n],o=mkDuck(n),spots=cam.aspect<1?[[-2,-35]]:[[-11,-25],[10.5,-28],[-1,-36.5]],s=spots[R()*spots.length|0];const sc=ambient?4:lvl('sz');o.scale.setScalar(sc*k.size);
+ const d={sc,turn:ambient?1:lvl('turn'),o,n,k,state:'fly',depth:ambient?rr(17,28):rr(15,24)+lvl('dep'),ph:R()*6,t:0,life:ambient?99:lvl('life')*rr(.85,1.15),sp:(cam.aspect<1?.78:1)*9.2*(ambient?1:lvl('sp'))*k.sp*rr(.93,1.07),bank:0,amb:ambient};
  o.position.set(s[0]+rr(-2.5,2.5),.9,s[1]+rr(-.6,.6));d.v=V(rr(-3,3),7.5,rr(0,2));way(d);d.way.y=Math.max(d.way.y,6.5);scene.add(o);ducks.push(d);return d};
 const tv=V(0,0,0),ta=V(0,0,0);
 const kill=d=>{scene.remove(d.o);d.o.userData.w.forEach(g=>g.dispose());ducks.splice(ducks.indexOf(d),1)};
@@ -333,20 +347,20 @@ const snd=(()=>{let A,out,nb,amb,mute=false;const nz=(t,d,type,f0,f1,g,q=.7)=>{c
   pause(){A&&A.suspend()},close(){if(A){try{amb.stop()}catch(e){}A.close();A=null}}}})();
 
 // ---------- game ----------
-let best=0;try{best=+localStorage.getItem('dawnflight.best')||0}catch(e){}
+let best=0;const bestKey=()=>'dawnflight.m.best.'+LV.n;
 const G={mode:'menu',round:1,score:0},aim={x:innerWidth/2,y:innerHeight/2};
-const NEED=[6,6,7,7,8,8,9],need=()=>NEED[Math.min(G.round,NEED.length)-1];
+const need=()=>LV.need[Math.min(G.round,LV.need.length)-1];
 const FL=[[1,1,1,2,1,2,2],[1,2,2,1,2,2],[2,2,2,2,2],[2,3,2,3],[3,2,3,2],[3,3,2,2]];
 const DUCK='<svg viewBox="0 0 30 20"><path d="M1 12l6-2C10 6 13 2 18 0c0 4-1 7-2 9l5-1c1-3 5-4 7-1l2 1-3 1c-1 4-5 7-11 7-5 0-9-2-15-4z"/></svg>';
 let noteT=0;const note=(s,t=1.2)=>{$('note').textContent=s;$('note').classList.add('on');noteT=t};
 const hud=()=>{$('score').textContent=G.score;$('sub').textContent=`Round ${G.round}, best ${Math.max(best,G.score)}`;$('need').textContent=`${G.hits} down, ${need()} needed`;
  [...$('tally').children].forEach((e,i)=>e.setAttribute('class',G.res[i]||''));[...$('shells').children].forEach((e,i)=>e.className=i<G.shells?'':'out')};
 let shown=-9999,lock=null;const wake=async v=>{try{if(v){if(!lock&&navigator.wakeLock)lock=await navigator.wakeLock.request('screen')}else if(lock){const l=lock;lock=null;await l.release()}}catch(e){lock=null}};
-const card=(h,t,b,s)=>{$('ttl').textContent=h;$('txt').textContent=t;$('go').textContent=b;$('tip').textContent=s||'';$('card').hidden=false;shown=performance.now();wake(false);$('pause').hidden=true};
+const card=(h,t,b,s)=>{$('ttl').textContent=h;$('txt').textContent=t;$('go').textContent=b;$('tip').textContent=s||'';$('lev').hidden=$('lt').hidden=!/menu|over/.test(G.mode);if(G.mode==='over')setLevel(LEVELS.indexOf(LV));$('card').hidden=false;shown=performance.now();wake(false);$('hud').hidden=true;$('note').classList.remove('on');$('pause').hidden=true};
 const play=()=>{G.mode='play';$('card').hidden=true;$('hud').hidden=false;$('pause').hidden=false;wake(true)};
-const round=()=>{[...ducks].forEach(kill);Object.assign(G,{hits:0,shots:0,landed:0,res:[],fl:[...FL[Math.min(G.round,FL.length)-1]],wait:1.5,idx:0,live:[],shells:3,max:3,cool:0});$('tally').innerHTML=DUCK.repeat(10);$('shells').innerHTML='<i></i>'.repeat(3);play();hud();note(`Round ${G.round}`,1.3);snd.load()};
-const flight=()=>{const n=G.fl.shift();G.max=G.shells=n>2?4:3;$('shells').innerHTML='<i></i>'.repeat(G.max);G.live=[];G.fh=0;
- for(let i=0;i<n;i++){const q=R(),d=spawn(q<Math.min(.12+G.round*.04,.35)?'teal':q<.7?'drake':'hen',G.round);d.i=G.idx++;G.res[d.i]='up';G.live.push(d)}snd.flush();snd.quack(3+n);hud()};
+const round=()=>{[...ducks].forEach(kill);Object.assign(G,{hits:0,shots:0,landed:0,res:[],fl:[...FL[Math.min(G.round-1+LEVELS.indexOf(LV),FL.length-1)]],wait:1.5,idx:0,live:[],shells:3,max:3,cool:0});$('tally').innerHTML=DUCK.repeat(10);$('shells').innerHTML='<i></i>'.repeat(3);play();hud();note(`${LV.n}, round ${G.round}`,1.3);snd.load()};
+const flight=()=>{const n=G.fl.shift();G.max=G.shells=n+Math.round(lvl('spare'));$('shells').innerHTML='<i></i>'.repeat(G.max);G.live=[];G.fh=0;
+ for(let i=0;i<n;i++){const q=R(),d=spawn(q<lvl('teal')?'teal':q<.5+lvl('teal')/2?'drake':'hen',G.round);d.i=G.idx++;G.res[d.i]='up';G.live.push(d)}snd.flush();snd.quack(3+n);hud()};
 const done=(d,hit)=>{G.res[d.i]=hit?'hit':'miss';G.live.splice(G.live.indexOf(d),1);if(!G.live.length){G.wait=1.35;if(!hit&&!G.fh){const own=clips.length>0,t=cussing&&!own?pick(GONE):'Got away';note(t,1.6);if(own){if(!playing())playClip(clips)}else if(cussing)say(t)}}hud()};
 const pop=(x,y,t)=>{const e=document.createElement('div');e.className='pop';e.textContent=t;e.style.left=x+'px';e.style.top=y+'px';document.body.append(e);e.addEventListener('animationend',()=>e.remove());return e};
 // ---------- cussing: add or change lines here ----------
@@ -377,17 +391,23 @@ const fire=(x,y)=>{aim.x=x;aim.y=y;if(G.mode!=='play'||G.cool>0)return;
  $('poke').style.left=x+'px';$('poke').style.top=y+'px';$('poke').animate([{opacity:1,scale:.45},{opacity:0,scale:1.15}],{duration:340,easing:'ease-out'});G.shells--;G.shots++;G.cool=.22;kick=1;snd.shot();
  tv.set(x/W*2-1,1-y/H*2,.5).unproject(cam).sub(cam.position).normalize();const m=tv.clone().multiplyScalar(1.6).add(cam.position);m.y-=.12;for(let i=0;i<5;i++)emit('s',m,tv.clone().multiplyScalar(rr(.6,2.4)).add(V(rr(-.2,.2),rr(0,.25),0)),rr(.10,.2),rr(.6,1.2),'#fff6e6');
  let got=0;for(const d of[...G.live]){const p=d.o.position.clone().project(cam);if(p.z>1)continue;const dist=d.o.position.distanceTo(cam.position),px=H/(2*tan*dist),dx=(p.x+1)/2*W-x,dy=(1-p.y)/2*H-y;
-  if(Math.hypot(dx,dy)<px*(.30*SCALE*d.k.size+.22)+19){got++;G.hits++;G.fh++;const s=Math.round(d.k.pts*(dist/20)*(1+(G.round-1)*.1)/10)*10;G.score+=s;pop(x,y-20-got*26,'+'+s);d.state='fall';d.t=0;d.v.multiplyScalar(.45);d.v.y=Math.max(d.v.y,1.2);d.spin=V(rr(2,5)*(R()<.5?-1:1),0,rr(3,7)*(R()<.5?-1:1));
+  if(Math.hypot(dx,dy)<px*(.30*d.sc*d.k.size+.15)+lvl('fat')){got++;G.hits++;G.fh++;const s=Math.round(d.k.pts*(dist/20)*(1+(G.round-1)*.1)*LV.mul/10)*10;G.score+=s;pop(x,y-20-got*26,'+'+s);d.state='fall';d.t=0;d.v.multiplyScalar(.45);d.v.y=Math.max(d.v.y,1.2);d.spin=V(rr(2,5)*(R()<.5?-1:1),0,rr(3,7)*(R()<.5?-1:1));
    for(let i=0;i<13;i++)emit('f',d.o.position,V(rr(-3,3),rr(-1,3),rr(-2,2)).addScaledVector(d.v,.4),rr(.16,.40),rr(1.4,3),[d.k.flank,d.k.breast,'#efe9da'][i%3]);done(d,true)}}
- if(got){G.landed++;playClip(hits)}else cuss(x,y);if(got>1||G.fh>1&&got){const b=G.fh>2?300:150;G.score+=b;note((G.fh>2?'Triple':'Double')+' +'+b,1)}
+ if(got){G.landed++;playClip(hits)}else cuss(x,y);if(got>1||G.fh>1&&got){const b=(G.fh>2?300:150)*LV.mul;G.score+=b;note((G.fh>2?'Triple':'Double')+' +'+b,1)}
+ for(const d of G.live)if(d.state==='fly'&&R()<lvl('jink')){way(d);d.next=rr(.35,.7);d.v.y+=rr(-3,4);d.v.x+=rr(-4,4);d.sp*=1.05}
  if(!G.shells)G.live.forEach(leave);hud()};
 const endRound=()=>{const ok=G.hits>=need(),acc=G.shots?Math.round(G.landed/G.shots*100):0;let t=`${G.hits} of 10 ducks down. ${acc}% of your shots hit.`;
- if(ok&&G.hits===10){G.score+=1000;t+=' Clean sweep, +1000.'}
- const rec=G.score>best&&G.score>0;if(G.score>best){best=G.score;try{localStorage.setItem('dawnflight.best',best)}catch(e){}}hud();snd.tune(ok);
- if(ok){G.mode='next';G.round++;card('Round clear',t,'Round '+G.round,`Score ${G.score}. You need ${need()} of 10 next.`)}
- else{G.mode='over';card('Home to breakfast',t+` You needed ${need()}.`,'Play again',`Final score ${G.score}${rec?', a new best':', best '+best}.`)}};
+ if(ok&&G.hits===10){G.score+=1000*LV.mul;t+=` Clean sweep, +${1000*LV.mul}.`}
+ const rec=G.score>best&&G.score>0;if(G.score>best){best=G.score;try{localStorage.setItem(bestKey(),best)}catch(e){}}hud();snd.tune(ok);
+ if(ok){G.mode='next';G.round++;card('Round clear',t,'Round '+G.round,`Score ${G.score}. Round ${G.round} is harder, and you need ${need()} of 10.`)}
+ else{G.mode='over';card('Home to breakfast',t+` You needed ${need()}.`,'Play again',`${LV.n}: round ${G.round}, score ${G.score}${rec?', a new best':''}.`)}};
 const pause=()=>{if(G.mode!=='play')return;G.mode='paused';hush();snd.pause();card('Paused','The ducks will wait.','Carry on','')};
 const go=()=>{if(performance.now()-shown<650&&!TEST)return;if(G.mode==='quit'){location.reload();return}snd.start();if(SP&&!primed){primed=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;SP.speak(u)}catch(e){}}if(G.mode==='paused'){play();return}if(G.mode!=='next'){G.round=1;G.score=0}round()};
+
+const setLevel=(i,keep)=>{LV=LEVELS[i]||LEVELS[1];try{best=+localStorage.getItem(bestKey())||0;if(keep)localStorage.setItem('dawnflight.m.level',i)}catch(e){best=0}
+ document.querySelectorAll('#lev input').forEach((e,k)=>e.checked=LEVELS[k]===LV);$('lt').textContent=LV.tip+(best?` Best ${best}.`:'')};
+{let i=1;try{i=+(localStorage.getItem('dawnflight.m.level')??1)}catch(e){}setLevel(i)}
+document.querySelectorAll('#lev input').forEach((e,k)=>on(e,'change',()=>setLevel(k,true)));
 
 // ---------- input: anything that acts as a mouse works, including a USB light gun ----------
 const move=(x,y)=>{aim.x=x;aim.y=y};
@@ -434,7 +454,7 @@ const draw=()=>ren.render(scene,cam);
 const loop=t=>{raf=requestAnimationFrame(loop);const ms=t-last;last=t;const dt=cl(ms/1000,0,.05);step(dt);draw();
  if(ms<200){slow+=ms;if(++cnt>=45){const a=slow/cnt;fps=Math.round(1000/a);slow=cnt=0;if(info)$('fpsb').textContent=`${fps} frames/s, ${canvas.width} x ${canvas.height}, ${GPU}`;if(auto&&!settled){if(before&&a>before*.9){lv--;settled=true;size2()}else if(a>21&&lv<Q.length-1){before=a;lv++;size2()}else before=0}}}};
 {const a=Object.keys(KIND).map(n=>spawn(n,0,1));a.forEach((d,i)=>{d.o.position.set(i*2-2,3,-9);pose(d.o.userData.w[0],1,.2,0,.1,0);pose(d.o.userData.w[1],-1,.2,0,.1,0)});emit('f',V(0,3,-8),V(0,0,0),.1,.01,'#fff');emit('s',V(0,3,-8),V(0,0,0),.1,.01,'#fff');gun.visible=flash.visible=true;gun.position.set(.17,-.235,-.34);flash.position.set(0,0,-2);ren.render(scene,cam);a.forEach(kill);parts.forEach(q=>q.s.visible=false);gun.visible=flash.visible=false;ren.render(scene,cam)}
-if(TEST)window.DF={clips,hits,rands,playing,ren,step,draw,ducks,G,fire,cam,spawn,kill,move};else raf=requestAnimationFrame(t=>{last=t;loop(t)});
+if(TEST)window.DF={setLevel,lvl,need,clips,hits,rands,playing,ren,step,draw,ducks,G,fire,cam,spawn,kill,move};else raf=requestAnimationFrame(t=>{last=t;loop(t)});
 }
 </script>
 </body>
