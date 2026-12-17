@@ -62,6 +62,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border
 #sett button[aria-pressed=false]{color:#fff8ea99}
 @media(orientation:landscape) and (max-height:560px){#card{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:24px;padding-top:calc(10px + var(--t));padding-bottom:calc(10px + var(--b))}#set{padding-top:50px}#card #lt{margin:6px auto 8px;min-height:0}#lev span{min-height:44px}#card h1{font-size:clamp(32px,5.2vw,50px)}#card p{margin:8px auto 12px;font-size:16px}#go{min-height:58px}#card small{margin-top:10px;font-size:14px}#opts label{min-height:42px}#note{top:20%}}
 @media(prefers-reduced-motion:reduce){.pop{animation-timing-function:step-end}}
+#info{position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:16px;background:#1d2418b0;overflow:auto}
+#info>div{display:grid;justify-items:center;width:min(400px,100%);padding:26px 22px 22px;background:#fff8ea;color:#1d2418;border-radius:6px;text-align:center}
+#info h2{margin:0;font-weight:700;font-size:36px;line-height:1}#info p{margin:10px 0 2px}
+#info b{font-size:26px;line-height:1.3}
+#info a{display:grid;place-items:center;min-height:44px;color:#8a231c;font-weight:700;font-size:20px;text-underline-offset:4px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+#info button{margin-top:14px;padding:0 34px;background:#1d2418;color:#fff8ea;font-weight:700}
 </style>
 </head>
 <body>
@@ -69,6 +75,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border
 <div id="bar">
  <button id="pause" hidden>Pause</button>
  <button id="fs">Fullscreen</button>
+ <button id="inf">INFO</button>
  <button id="quit">QUIT</button>
 </div>
 <div id="hud" hidden>
@@ -79,6 +86,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border
 <div id="fpsb" hidden></div>
 <div id="note" role="status"></div>
 <div id="poke"></div>
+<div id="info" role="dialog" aria-modal="true" aria-labelledby="it" hidden><div>
+ <h2 id="it">Dawn Flight</h2>
+ <p>Contact</p>
+ <b>Jules</b>
+ <a href="tel:+27823721750">+27 (0)82 372-1750</a>
+ <a href="mailto:costajules@gmail.com">costajules@gmail.com</a>
+ <button id="ix">Close</button>
+</div></div>
 <div id="card"><div>
  <h1 id="ttl">Dawn Flight</h1>
  <p id="txt">Ducks burst from the reeds. Poke them to shoot before they get away.</p>
@@ -413,7 +428,9 @@ document.querySelectorAll('#lev input').forEach((e,k)=>on(e,'change',()=>setLeve
 const move=(x,y)=>{aim.x=x;aim.y=y};
 on(window,'pointermove',e=>move(e.clientX,e.clientY));
 on(canvas,'pointerdown',e=>{if(e.button===0)fire(e.clientX,e.clientY)});
-on(window,'contextmenu',e=>e.preventDefault());
+on(window,'contextmenu',e=>{if(!e.target.closest||!e.target.closest('#info'))e.preventDefault()});
+const info2=v=>{if(v)pause();$('info').hidden=!v;$(v?'ix':'inf').focus({preventScroll:true});if(!v)$('inf').blur()};
+on($('inf'),'click',()=>info2(true));on($('ix'),'click',()=>info2(false));on($('info'),'click',e=>{if(e.target===$('info'))info2(false)});
 on($('go'),'click',go);on($('pause'),'click',pause);
 const tog=(id,f)=>on($(id),'click',e=>{const v=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',v);$(id).textContent=$(id).textContent.split(':')[0]+(v?': on':': off');$(id).blur();f(v)});
 tog('snd',v=>{snd.mute(!v);quiet=!v;if(quiet)hush()});tog('gn',v=>showGun=v);tog('vb',v=>vib=v);$('vb').hidden=!navigator.vibrate;if($('vb').hidden)$('ql').style.gridColumn='span 2';
@@ -423,7 +440,7 @@ if(canFull)on($('fs'),'click',full);else{$('fs').hidden=true;if(!navigator.stand
 for(const e of['fullscreenchange','webkitfullscreenchange'])on(document,e,()=>$('fs').textContent=isFull()?'Exit fullscreen':'Fullscreen');
 on(canvas,'webglcontextlost',e=>{e.preventDefault();hush();G.mode='quit';cancelAnimationFrame(raf);card('Picture lost','The phone took back its graphics memory.','Reload')});
 for(const e of['gesturestart','dblclick'])on(document,e,e=>e.preventDefault());
-on(window,'keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==='p'){if(G.mode==='paused')go();else pause()}else if(k==='f'&&canFull)full();else if(k==='i'){info=!info;$('fpsb').hidden=!info}});
+on(window,'keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(!$('info').hidden){if(k==='escape')info2(false);return}if(k==='p'){if(G.mode==='paused')go();else pause()}else if(k==='f'&&canFull)full();else if(k==='i'){info=!info;$('fpsb').hidden=!info}});
 on(document,'visibilitychange',()=>{if(document.hidden)pause()});
 const quit=()=>{G.mode='quit';cancelAnimationFrame(raf);clearTimeout(rz);hunting=false;hush();clips.length=hits.length=rands.length=0;$('set').hidden=true;snd.close();ac.abort();if(isFull())full();
  for(const z of[scene,stat,mir])z.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&(o.material.map&&o.material.map.dispose(),o.material.dispose())});pano.dispose();bgT.dispose();rfT.dispose();ripT.dispose();ren.dispose();ren.forceContextLoss();canvas.hidden=true;$('hud').hidden=true;$('bar').hidden=true;$('note').classList.remove('on');
